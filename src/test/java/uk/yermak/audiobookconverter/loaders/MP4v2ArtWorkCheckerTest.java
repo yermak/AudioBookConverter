@@ -25,4 +25,31 @@ public class MP4v2ArtWorkCheckerTest {
         assertEquals(formats.get(2), "dat");
         assertEquals(formats.get(3), "png");
     }
+
+    @Test
+    public void testParseMP4v2ArtListSkipsSeparatorOnFailedToolOutput() {
+        // mp4art can print its header and separator rows again when the tool fails;
+        // parsing must not throw NumberFormatException on the separator row.
+        String out = "IDX     BYTES  CRC32     TYPE       FILE\n" +
+                "----------------------------------------------------------------------\n" +
+                "----------------------------------------------------------------------\n";
+
+        List<String> formats = MP4v2ArtWorkChecker.parseMP4v2ArtList(out);
+        assertNotNull(formats);
+        assertTrue(formats.isEmpty());
+    }
+
+    @Test
+    public void testParseMP4v2ArtListSkipsErrorLineAndKeepsValidArtwork() {
+        String out = "IDX     BYTES  CRC32     TYPE       FILE\n" +
+                "----------------------------------------------------------------------\n" +
+                "mp4art error: cannot open file\n" +
+                "  0    622631  13f74ccc  implicit   ./File, Part 1.m4b\n" +
+                "  1    379847  ea048b8d  jpeg\n";
+
+        List<String> formats = MP4v2ArtWorkChecker.parseMP4v2ArtList(out);
+        assertEquals(formats.size(), 2);
+        assertEquals(formats.get(0), "dat");
+        assertEquals(formats.get(1), "jpg");
+    }
 }
